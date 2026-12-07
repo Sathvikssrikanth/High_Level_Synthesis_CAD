@@ -1,0 +1,9 @@
+{
+  "operations": [
+    {"id": "v1", "type": "mult", "operands": ["a_in", "b_in"]},
+    {"id": "v2", "type": "add",  "operands": ["c_in", "d_in"]},
+    {"id": "v3", "type": "add",  "operands": ["v1", "v2"]},
+    {"id": "v4", "type": "add",  "operands": ["v3", "e_in"]},
+    {"id": "v5", "type": "mult", "operands": ["v4", "f_in"]}
+  ]
+}

@@ -1,0 +1,8 @@
+# DATAPATH NETLIST   MUXn(a,b,..) = n-input mux, inputs listed in select order (sel0, sel1, ..)
+# X<-Y : net from Y drives input X.  opK = operand input K of a functional unit.  Input names = external pins.
+ALU  alu_1  : op0<-MUX3(R1,R2,R3)  op1<-MUX3(R1,R2,R4)
+MULT mult_1 : op0<-MUX2(R1,R2)  op1<-MUX2(R1,R2)
+REG  R1     : D<-MUX4(a_in,e_in,f_in,mult_1)
+REG  R2     : D<-MUX2(alu_1,b_in)
+REG  (no mux): D<- R3:c_in  R4:d_in
+OUT  v5=Q(R1)

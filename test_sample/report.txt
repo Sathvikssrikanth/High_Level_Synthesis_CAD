@@ -1,0 +1,68 @@
+============================================================
+HLS DATAPATH REPORT
+============================================================
+
+Latency (lambda): 4 cycles
+
+--- Schedule ---
+  step  1 - 1  : v1     (MULT)
+  step  1 - 1  : v2     (ALU(add))
+  step  2 - 2  : v3     (ALU(add))
+  step  3 - 3  : v4     (ALU(add))
+  step  4 - 4  : v5     (MULT)
+
+--- Resource usage (discovered by scheduling) ---
+  alu       : 1 instance(s)
+  mult      : 1 instance(s)
+
+--- FU binding ---
+  v1     (MULT) -> mult_1
+  v2     (ALU(add)) -> alu_1
+  v3     (ALU(add)) -> alu_1
+  v4     (ALU(add)) -> alu_1
+  v5     (MULT) -> mult_1
+
+--- Register binding ---
+  Total registers used: 4
+  a_in   -> R1
+  b_in   -> R2
+  c_in   -> R3
+  d_in   -> R4
+  e_in   -> R1
+  f_in   -> R1
+  v1     -> R1
+  v2     -> R2
+  v3     -> R2
+  v4     -> R2
+  v5     -> R1 (primary output)
+
+--- Steering logic: FU input muxes (4) ---
+  MUX at alu_1, operand slot 0:
+      step 1: select R3
+      step 2: select R1
+      step 3: select R2
+  MUX at alu_1, operand slot 1:
+      step 1: select R4
+      step 2: select R2
+      step 3: select R1
+  MUX at mult_1, operand slot 0:
+      step 1: select R1
+      step 4: select R2
+  MUX at mult_1, operand slot 1:
+      step 1: select R2
+      step 4: select R1
+
+--- Steering logic: register input muxes (2) ---
+  MUX at R1:
+      step 1: select a_in
+      step 2: select mult_1
+      step 3: select e_in
+      step 4: select f_in
+      step 5: select mult_1
+  MUX at R2:
+      step 1: select b_in
+      step 2: select alu_1
+      step 3: select alu_1
+      step 4: select alu_1
+
+============================================================

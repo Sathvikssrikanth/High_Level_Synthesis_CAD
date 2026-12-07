@@ -1,0 +1,118 @@
+======================================================================
+DATAPATH NETLIST (text form)
+======================================================================
+
+1. SUMMARY
+   Steps           : 1..4 (operations); results final at step 5
+   Functional units: alu_1, mult_1
+   Registers       : 4
+   Muxes           : 4 at FU inputs, 2 at register inputs
+   Notation        : Rk (var) = register Rk currently holding variable 'var'
+                     [sel i/n] = select input i (0-based) of an n-input mux
+                     pin x = external input x
+
+2. CYCLE-BY-CYCLE OPERATION
+
+   --- STEP 1 ---
+   Register loads (at start of this step):
+      R1 <- pin a_in  (input a_in)  [sel 0/4]
+      R2 <- pin b_in  (input b_in)  [sel 1/2]
+      R3 <- pin c_in  (input c_in)
+      R4 <- pin d_in  (input d_in)
+   Operations starting:
+      alu_1   : v2 = c_in + d_in   [op0 <- R3 (c_in) [sel 2/3]; op1 <- R4 (d_in) [sel 2/3]]
+      mult_1  : v1 = a_in * b_in   [op0 <- R1 (a_in) [sel 0/2]; op1 <- R2 (b_in) [sel 1/2]]
+
+   --- STEP 2 ---
+   Register loads (at start of this step):
+      R1 <- mult_1  (result of v1)  [sel 3/4]
+      R2 <- alu_1  (result of v2)  [sel 0/2]
+   Operations starting:
+      alu_1   : v3 = v1 + v2   [op0 <- R1 (v1) [sel 0/3]; op1 <- R2 (v2) [sel 1/3]]
+
+   --- STEP 3 ---
+   Register loads (at start of this step):
+      R1 <- pin e_in  (input e_in)  [sel 1/4]
+      R2 <- alu_1  (result of v3)  [sel 0/2]
+   Operations starting:
+      alu_1   : v4 = v3 + e_in   [op0 <- R2 (v3) [sel 1/3]; op1 <- R1 (e_in) [sel 0/3]]
+
+   --- STEP 4 ---
+   Register loads (at start of this step):
+      R1 <- pin f_in  (input f_in)  [sel 2/4]
+      R2 <- alu_1  (result of v4)  [sel 0/2]
+   Operations starting:
+      mult_1  : v5 = v4 * f_in   [op0 <- R2 (v4) [sel 1/2]; op1 <- R1 (f_in) [sel 0/2]]
+
+   --- STEP 5  (after last operation: final results latched) ---
+   Register loads (at start of this step):
+      R1 <- mult_1  (result of v5)  [sel 3/4]
+   Operations starting:
+      (none)
+
+3. FUNCTIONAL UNITS
+
+   alu_1  executes: v2@step1, v3@step2, v4@step3
+      op0 <- 3:1 MUX   inputs: 0=R1, 1=R2, 2=R3
+            step 1: sel 2 -> R3 (c_in) for v2
+            step 2: sel 0 -> R1 (v1) for v3
+            step 3: sel 1 -> R2 (v3) for v4
+      op1 <- 3:1 MUX   inputs: 0=R1, 1=R2, 2=R4
+            step 1: sel 2 -> R4 (d_in) for v2
+            step 2: sel 1 -> R2 (v2) for v3
+            step 3: sel 0 -> R1 (e_in) for v4
+
+   mult_1  executes: v1@step1, v5@step4
+      op0 <- 2:1 MUX   inputs: 0=R1, 1=R2
+            step 1: sel 0 -> R1 (a_in) for v1
+            step 4: sel 1 -> R2 (v4) for v5
+      op1 <- 2:1 MUX   inputs: 0=R1, 1=R2
+            step 1: sel 1 -> R2 (b_in) for v1
+            step 4: sel 0 -> R1 (f_in) for v5
+
+4. REGISTERS
+
+   R1
+      Contents over time:
+         a_in   steps 1-1, loaded at step 1 from pin a_in
+         v1     steps 2-2, loaded at step 2 from mult_1
+         e_in   steps 3-3, loaded at step 3 from pin e_in
+         f_in   steps 4-4, loaded at step 4 from pin f_in
+         v5     steps 5-5, loaded at step 5 from mult_1  [PRIMARY OUTPUT]
+      Input  <- 4:1 MUX   inputs: 0=pin a_in, 1=pin e_in, 2=pin f_in, 3=mult_1
+            step 1: sel 0 -> pin a_in  (a_in)
+            step 2: sel 3 -> mult_1  (v1)
+            step 3: sel 1 -> pin e_in  (e_in)
+            step 4: sel 2 -> pin f_in  (f_in)
+            step 5: sel 3 -> mult_1  (v5)
+      Read by: mult_1.op0@step1, alu_1.op0@step2, alu_1.op1@step3, mult_1.op1@step4
+
+   R2
+      Contents over time:
+         b_in   steps 1-1, loaded at step 1 from pin b_in
+         v2     steps 2-2, loaded at step 2 from alu_1
+         v3     steps 3-3, loaded at step 3 from alu_1
+         v4     steps 4-4, loaded at step 4 from alu_1
+      Input  <- 2:1 MUX   inputs: 0=alu_1, 1=pin b_in
+            step 1: sel 1 -> pin b_in  (b_in)
+            step 2: sel 0 -> alu_1  (v2)
+            step 3: sel 0 -> alu_1  (v3)
+            step 4: sel 0 -> alu_1  (v4)
+      Read by: mult_1.op1@step1, alu_1.op1@step2, alu_1.op0@step3, mult_1.op0@step4
+
+   R3
+      Contents over time:
+         c_in   steps 1-1, loaded at step 1 from pin c_in
+      Input  <- pin c_in   (direct wire, no mux)
+      Read by: alu_1.op0@step1
+
+   R4
+      Contents over time:
+         d_in   steps 1-1, loaded at step 1 from pin d_in
+      Input  <- pin d_in   (direct wire, no mux)
+      Read by: alu_1.op1@step1
+
+5. PRIMARY OUTPUTS
+   v5 -> read from R1 at step 5
+
+======================================================================
